@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Loyalty Token Fintech Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f2f6fb;
+margin:40px;
+}
+
+h1{
+text-align:center;
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+background:white;
+padding:25px;
+border-radius:8px;
+box-shadow:0 4px 12px rgba(0,0,0,0.1);
+}
+
+input{
+padding:8px;
+margin:5px;
+}
+
+button{
+padding:10px 15px;
+background:#2c7be5;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1a5ed6;
+}
+
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+
+th{
+background:#2c7be5;
+color:white;
+}
+
+.dashboard{
+margin-top:20px;
+padding:15px;
+background:#eef4ff;
+border-radius:6px;
+}
+
+.qr{
+width:80px;
+height:80px;
+}
+
+.transferBox{
+margin-top:20px;
+padding:15px;
+background:#f7fbff;
+border-radius:6px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Loyalty Token System Dashboard</h1>
+
+<h3>Add Customer Wallet</h3>
+
+<input id="customer" placeholder="Customer Name">
+<input id="wallet" placeholder="Wallet Address">
+<input id="issued" type="number" placeholder="Tokens Issued">
+<input id="spent" type="number" placeholder="Tokens Spent">
+
+<button onclick="addCustomer()">Add Wallet</button>
+
+<div class="dashboard">
+
+<b>Total Tokens Issued:</b>
+<span id="totalTokens">0</span>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Wallet Address</th>
+<th>Customer</th>
+<th>Issued</th>
+<th>Spent</th>
+<th>Balance</th>
+<th>QR Wallet</th>
+</tr>
+
+</thead>
+
+<tbody id="walletTable"></tbody>
+
+</table>
+
+<div class="transferBox">
+
+<h3>Transfer Tokens</h3>
+
+<input id="fromWallet" placeholder="From Wallet">
+<input id="toWallet" placeholder="To Wallet">
+<input id="transferAmount" type="number" placeholder="Tokens">
+
+<button onclick="transferTokens()">Transfer</button>
+
+</div>
+
+<h3>Token Supply Chart</h3>
+
+<canvas id="tokenChart"></canvas>
+
+</div>
+
+<script>
+
+let wallets=[]
+let totalIssued=0
+
+const ctx=document.getElementById("tokenChart").getContext("2d")
+
+const chart=new Chart(ctx,{
+type:"bar",
+data:{
+labels:[],
+datasets:[{
+label:"Wallet Balances",
+data:[],
+backgroundColor:"#2c7be5"
+}]
+}
+})
+
+function updateChart(){
+
+chart.data.labels=wallets.map(w=>w.customer)
+chart.data.datasets[0].data=wallets.map(w=>w.balance)
+chart.update()
+
+}
+
+function addCustomer(){
+
+let name=document.getElementById("customer").value
+let wallet=document.getElementById("wallet").value
+let issued=parseInt(document.getElementById("issued").value)||0
+let spent=parseInt(document.getElementById("spent").value)||0
+
+let balance=issued-spent
+
+wallets.push({
+wallet:wallet,
+customer:name,
+issued:issued,
+spent:spent,
+balance:balance
+})
+
+totalIssued+=issued
+document.getElementById("totalTokens").innerText=totalIssued
+
+renderTable()
+updateChart()
+
+}
+
+function renderTable(){
+
+let table=document.getElementById("walletTable")
+table.innerHTML=""
+
+wallets.forEach((w,i)=>{
+
+let row=table.insertRow()
+
+row.insertCell(0).innerText=w.wallet
+row.insertCell(1).innerText=w.customer
+row.insertCell(2).innerText=w.issued
+row.insertCell(3).innerText=w.spent
+row.insertCell(4).innerText=w.balance
+
+let qrCell=row.insertCell(5)
+let canvas=document.createElement("canvas")
+
+QRCode.toCanvas(canvas,w.wallet)
+
+qrCell.appendChild(canvas)
+
+})
+
+}
+
+function transferTokens(){
+
+let from=document.getElementById("fromWallet").value
+let to=document.getElementById("toWallet").value
+let amount=parseInt(document.getElementById("transferAmount").value)
+
+let sender=wallets.find(w=>w.wallet===from)
+let receiver=wallets.find(w=>w.wallet===to)
+
+if(!sender||!receiver){
+
+alert("Wallet not found")
+return
+
+}
+
+if(sender.balance<amount){
+
+alert("Insufficient balance")
+return
+
+}
+
+sender.balance-=amount
+receiver.balance+=amount
+
+renderTable()
+updateChart()
+
+}
+
+</script>
+
+</body>
+</html>
